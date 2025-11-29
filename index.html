@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>画像比率チェンジャー</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background-color: #f0f2f5;
+            color: #333;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+            box-sizing: border-box;
+        }
+        .container {
+            width: 100%;
+            max-width: 1000px;
+            background: #fff;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+        h1 {
+            margin-top: 0;
+            color: #0d6efd;
+        }
+        p {
+            margin-bottom: 30px;
+            color: #6c757d;
+        }
+        .controls {
+            margin-bottom: 30px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 25px;
+        }
+        .file-input-wrapper {
+            border: 2px dashed #0d6efd;
+            padding: 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        .file-input-wrapper:hover {
+            background-color: #e9f2ff;
+        }
+        #image-input {
+            display: none;
+        }
+        .file-input-label {
+            color: #0d6efd;
+            font-weight: 500;
+            cursor: pointer;
+        }
+        .presets-container {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            align-items: center;
+            width: 100%;
+            border-top: 1px solid #eee;
+            border-bottom: 1px solid #eee;
+            padding: 20px 0;
+        }
+        .ratio-presets {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .ratio-btn {
+            background-color: #e9ecef;
+            border: 1px solid #ced4da;
+            padding: 8px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: background-color 0.2s, border-color 0.2s;
+        }
+        .ratio-btn:hover {
+            background-color: #dee2e6;
+            border-color: #adb5bd;
+        }
+        .control-panel {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+            gap: 20px 40px;
+            width: 100%;
+        }
+        .slider-group, .select-group {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+        }
+        label {
+            font-weight: 500;
+            font-size: 0.9rem;
+            color: #495057;
+        }
+        input[type="range"] {
+            width: 220px;
+            cursor: pointer;
+        }
+        select {
+            padding: 8px 12px;
+            border-radius: 6px;
+            border: 1px solid #ced4da;
+            cursor: pointer;
+        }
+        #download-btn {
+            background-color: #198754;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            font-size: 1rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        #download-btn:hover {
+            background-color: #157347;
+        }
+        #download-btn:disabled {
+            background-color: #6c757d;
+            cursor: not-allowed;
+        }
+        .preview-wrapper {
+            width: 100%;
+            overflow: auto; /* スクロールを許可 */
+        }
+        .preview-container {
+            margin: 0 auto;
+            border: 2px solid #dee2e6;
+            background-color: #f8f9fa;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            position: relative;
+            transition: width 0.1s, height 0.1s;
+        }
+        #placeholder-text {
+            color: #adb5bd;
+            font-size: 1.1rem;
+        }
+        #image-preview {
+            display: none;
+            width: 100%;
+            height: 100%;
+            transition: object-fit 0.2s;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>画像比率チェンジャー</h1>
+        <p>画像を選択し、プリセットやスライダーで比率やサイズを調整してください。</p>
+
+        <div class="controls">
+            <label for="image-input" class="file-input-wrapper">
+                <span class="file-input-label">クリックして画像を選択</span>
+                <input type="file" id="image-input" accept="image/*">
+            </label>
+            
+            <div class="presets-container">
+                <label>アスペクト比プリセット</label>
+                <div class="ratio-presets">
+                    <button class="ratio-btn" data-ratio="1/1">1:1</button>
+                    <button class="ratio-btn" data-ratio="4/3">4:3</button>
+                    <button class="ratio-btn" data-ratio="3/2">3:2</button>
+                    <button class="ratio-btn" data-ratio="16/9">16:9</button>
+                    <button class="ratio-btn" data-ratio="9/16">9:16</button>
+                </div>
+            </div>
+
+            <div class="control-panel">
+                <div class="slider-group">
+                    <label for="width-slider">幅: <span id="width-value">500</span>px</label>
+                    <input type="range" id="width-slider" min="50" max="1000" value="500">
+                </div>
+                <div class="slider-group">
+                    <label for="height-slider">高さ: <span id="height-value">500</span>px</label>
+                    <input type="range" id="height-slider" min="50" max="1000" value="500">
+                </div>
+                <div class="select-group">
+                    <label for="fit-select">表示モード</label>
+                    <select id="fit-select">
+                        <option value="fill" selected>引き伸ばし (Fill)</option>
+                        <option value="contain">全体表示 (Contain)</option>
+                        <option value="cover">中央で切り抜き (Cover)</option>
+                        <option value="none">そのまま (None)</option>
+                        <option value="scale-down">縮小して全体表示 (Scale Down)</option>
+                    </select>
+                </div>
+            </div>
+            <button id="download-btn" disabled>画像をダウンロード</button>
+        </div>
+
+        <div class="preview-wrapper">
+            <div class="preview-container" id="preview-container">
+                <span id="placeholder-text">ここに画像が表示されます</span>
+                <img id="image-preview" src="" alt="画像プレビュー">
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const imageInput = document.getElementById('image-input');
+        const imagePreview = document.getElementById('image-preview');
+        const previewContainer = document.getElementById('preview-container');
+        const placeholderText = document.getElementById('placeholder-text');
+        const fileInputLabel = document.querySelector('.file-input-label');
+
+        const ratioPresets = document.querySelector('.ratio-presets');
+        const widthSlider = document.getElementById('width-slider');
+        const heightSlider = document.getElementById('height-slider');
+        const widthValue = document.getElementById('width-value');
+        const heightValue = document.getElementById('height-value');
+
+        const fitSelect = document.getElementById('fit-select');
+        const downloadBtn = document.getElementById('download-btn');
+
+        let originalImageFileName = 'download.png';
+
+        // 画像が選択されたときの処理
+        imageInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                originalImageFileName = file.name;
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    imagePreview.src = event.target.result;
+                    imagePreview.style.display = 'block';
+                    placeholderText.style.display = 'none';
+                    fileInputLabel.textContent = `選択中のファイル: ${file.name}`;
+                    downloadBtn.disabled = false; // 画像が読み込まれたらボタンを有効化
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        // アスペクト比ボタンの処理
+        ratioPresets.addEventListener('click', (e) => {
+            if (e.target.classList.contains('ratio-btn')) {
+                const ratio = eval(e.target.dataset.ratio);
+                const currentWidth = parseInt(widthSlider.value, 10);
+                let newHeight = Math.round(currentWidth / ratio);
+
+                const minHeight = parseInt(heightSlider.min, 10);
+                const maxHeight = parseInt(heightSlider.max, 10);
+                if (newHeight < minHeight) newHeight = minHeight;
+                if (newHeight > maxHeight) newHeight = maxHeight;
+                
+                heightSlider.value = newHeight;
+                previewContainer.style.height = `${newHeight}px`;
+                heightValue.textContent = newHeight;
+            }
+        });
+
+        // 幅スライダーの処理
+        widthSlider.addEventListener('input', (e) => {
+            const newWidth = e.target.value;
+            previewContainer.style.width = `${newWidth}px`;
+            widthValue.textContent = newWidth;
+        });
+
+        // 高さスライダーの処理
+        heightSlider.addEventListener('input', (e) => {
+            const newHeight = e.target.value;
+            previewContainer.style.height = `${newHeight}px`;
+            heightValue.textContent = newHeight;
+        });
+
+        // 表示モードのセレクトボックスの処理
+        fitSelect.addEventListener('change', (e) => {
+            imagePreview.style.objectFit = e.target.value;
+        });
+
+        // ダウンロードボタンの処理
+        downloadBtn.addEventListener('click', () => {
+            if (!imagePreview.src) {
+                alert('まず画像を選択してください。');
+                return;
+            }
+            downloadImage();
+        });
+
+        // 画像をダウンロードするメインの関数
+        function downloadImage() {
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+
+            const newWidth = parseInt(widthSlider.value, 10);
+            const newHeight = parseInt(heightSlider.value, 10);
+
+            canvas.width = newWidth;
+            canvas.height = newHeight;
+
+            const img = new Image();
+            img.src = imagePreview.src;
+            img.onload = () => {
+                const mode = fitSelect.value;
+                drawOnCanvas(ctx, img, newWidth, newHeight, mode);
+
+                const link = document.createElement('a');
+                link.download = `modified-${originalImageFileName}`;
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+            };
+        }
+
+        // object-fitのロジックをCanvasで再現する関数
+        function drawOnCanvas(ctx, img, canvasWidth, canvasHeight, mode) {
+            const imgWidth = img.naturalWidth;
+            const imgHeight = img.naturalHeight;
+            const canvasAspect = canvasWidth / canvasHeight;
+            const imgAspect = imgWidth / imgHeight;
+
+            let sx = 0, sy = 0, sWidth = imgWidth, sHeight = imgHeight;
+            let dx = 0, dy = 0, dWidth = canvasWidth, dHeight = canvasHeight;
+
+            switch (mode) {
+                case 'fill':
+                    break;
+                
+                case 'contain':
+                    if (imgAspect > canvasAspect) {
+                        dHeight = canvasWidth / imgAspect;
+                        dy = (canvasHeight - dHeight) / 2;
+                    } else {
+                        dWidth = canvasHeight * imgAspect;
+                        dx = (canvasWidth - dWidth) / 2;
+                    }
+                    break;
+
+                case 'cover':
+                    if (imgAspect > canvasAspect) {
+                        sHeight = imgWidth / canvasAspect;
+                        sy = (imgHeight - sHeight) / 2;
+                    } else {
+                        sWidth = imgHeight * canvasAspect;
+                        sx = (imgWidth - sWidth) / 2;
+                    }
+                    break;
+
+                case 'none':
+                    dWidth = imgWidth;
+                    dHeight = imgHeight;
+                    dx = (canvasWidth - dWidth) / 2;
+                    dy = (canvasHeight - dHeight) / 2;
+                    break;
+
+                case 'scale-down':
+                    if (imgWidth <= canvasWidth && imgHeight <= canvasHeight) {
+                        dWidth = imgWidth;
+                        dHeight = imgHeight;
+                        dx = (canvasWidth - dWidth) / 2;
+                        dy = (canvasHeight - dHeight) / 2;
+                    } else {
+                        if (imgAspect > canvasAspect) {
+                            dHeight = canvasWidth / imgAspect;
+                            dy = (canvasHeight - dHeight) / 2;
+                        } else {
+                            dWidth = canvasHeight * imgAspect;
+                            dx = (canvasWidth - dWidth) / 2;
+                        }
+                    }
+                    break;
+            }
+            ctx.drawImage(img, sx, sy, sWidth, sHeight, dx, dy, dWidth, dHeight);
+        }
+
+        // 初期設定
+        function initialize() {
+            previewContainer.style.width = `${widthSlider.value}px`;
+            previewContainer.style.height = `${heightSlider.value}px`;
+            widthValue.textContent = widthSlider.value;
+            heightValue.textContent = heightSlider.value;
+            imagePreview.style.objectFit = fitSelect.value;
+        }
+
+        initialize();
+    </script>
+</body>
+</html>
